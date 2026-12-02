@@ -28,7 +28,7 @@ namespace APIGigaChatImage
                 if (imageData != null)
                 {
                     // 4. Сохраняем на диск
-                    await File.WriteAllBytesAsync("image.png", imageData);
+                    await File.WriteAllBytesAsync("image.jpg", imageData);
                     Console.WriteLine("Изображение успешно сохранено!");
                 }
             }
@@ -133,5 +133,31 @@ namespace APIGigaChatImage
             return fileId;
         }
 
+        public static async Task<byte[]> DownloadImage(string token, string fileId)
+        {
+            byte[] imageBytes = null;
+            string url = $"https://gigachat.devices.sberbank.ru/api/v1/files/{fileId}/content";
+
+            using (HttpClientHandler Handler = new HttpClientHandler())
+            {
+                Handler.ServerCertificateCustomValidationCallback = (message, cert, chain, sslPolicyErrors) => true;
+
+                using (HttpClient Client = new HttpClient(Handler))
+                {
+                    HttpRequestMessage Request = new HttpRequestMessage(HttpMethod.Get, url);
+                    Request.Headers.Add("Accept", "application/jpg");
+                    Request.Headers.Add("Authorization", $"Bearer {token}");
+
+                    HttpResponseMessage Response = await Client.SendAsync(Request);
+
+                    if (Response.IsSuccessStatusCode)
+                    {
+                        // Считываем бинарные данные изображения
+                        imageBytes = await Response.Content.ReadAsByteArrayAsync();
+                    }
+                }
+            }
+            return imageBytes;
+        }
     }
 }
